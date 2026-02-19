@@ -1,0 +1,54 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  engineType = "binary"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Vault {
+  id        String   @id @default(cuid())
+  name      String
+  targetUrl String
+  userId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  webhooks WebhookEntry[]
+}
+
+enum WebhookStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model WebhookEntry {
+  id          String        @id @default(cuid())
+  vaultId     String
+  vault       Vault         @relation(fields: [vaultId], references: [id])
+  rawBody     String
+  headers     Json
+  queryParams Json
+  status      WebhookStatus @default(PENDING)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  deliveryAttempts DeliveryAttempt[]
+}
+
+model DeliveryAttempt {
+  id             String       @id @default(cuid())
+  webhookEntryId String
+  webhookEntry   WebhookEntry @relation(fields: [webhookEntryId], references: [id])
+  statusCode     Int?
+  responseBody   String?
+  latencyMs      Int
+  error          String?
+  createdAt      DateTime     @default(now())
+}
